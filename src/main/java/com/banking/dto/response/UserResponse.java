@@ -19,5 +19,6 @@ public class UserResponse {
     private String email;
     private String phoneNumber;
     private LocalDate dateOfBirth;
+    private String role;
     private LocalDateTime createdAt;
 }

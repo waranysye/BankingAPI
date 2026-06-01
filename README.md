@@ -1,15 +1,15 @@
 # 🏦 Banking REST API
 
-A secure and complete **Banking REST API** built with **Spring Boot 3.5**, **JWT Authentication**, **MySQL**, and **Swagger UI**.
+BankingAPI is a polished portfolio-ready **Spring Boot** REST service that simulates a secure banking backend with JWT authentication, account management, and transaction tracking.
 
-## ✨ Features
+## ✨ What Makes This Project Portfolio-Ready
 
-- ✅ User Registration & Login with **JWT Authentication**
-- ✅ Bank Account Management (SAVINGS / CHECKING)
-- ✅ Deposit, Withdrawal & Transfer between accounts
-- ✅ Paginated Transaction History
-- ✅ Full input validation & global exception handling
-- ✅ Interactive API documentation via **Swagger UI**
+- Secure JWT-based authentication and role-less security design
+- Clean request/response DTO separation for API clarity
+- Account ownership checks and transaction authorization
+- Centralized exception handling with structured API error responses
+- Swagger/OpenAPI documentation for easy demo and handoff
+- Unit tests for core service behavior
 
 ## 🛠️ Tech Stack
 
@@ -19,96 +19,98 @@ A secure and complete **Banking REST API** built with **Spring Boot 3.5**, **JWT
 | Spring Boot | 3.5.14 |
 | Spring Security | 6.x |
 | JWT (JJWT) | 0.12.6 |
+| Spring Data JPA | 3.5.x |
 | MySQL | 8.x |
-| Lombok | Latest |
+| Lombok | 1.18+ |
 | Springdoc OpenAPI | 2.8.8 |
 
 ## 📁 Project Structure
 
 ```
 src/main/java/com/banking/
-├── config/          # OpenAPI / Swagger config
-├── controller/      # REST Controllers (Auth, Account, Transaction)
-├── dto/
-│   ├── request/     # Request DTOs
-│   └── response/    # Response DTOs
-├── entity/          # JPA Entities (User, Account, Transaction)
-├── enums/           # Enums (AccountType, AccountStatus, TransactionType)
-├── exception/       # Custom exceptions & Global exception handler
-├── repository/      # Spring Data JPA Repositories
-├── security/        # JWT Util, Filter, Security Config
-└── service/         # Business logic (Auth, Account, Transaction)
+├── config/          # OpenAPI / Swagger configuration
+├── controller/      # REST controllers for auth, accounts, transactions
+├── dto/             # Request and response payload models
+├── entity/          # JPA entity models
+├── enums/           # Domain enums
+├── exception/       # Custom exception types and global handler
+├── repository/      # Spring Data JPA repository interfaces
+├── security/        # JWT support and security configuration
+└── service/         # Business logic implementations
 ```
 
-## 🚀 Getting Started
+## 🚀 Run Locally
 
 ### Prerequisites
 - Java 21+
 - Maven
 - MySQL 8+
 
-### Configuration
+### Configure Database and JWT
 
-Edit `src/main/resources/application.properties`:
+Update `src/main/resources/application.properties` with your database credentials and a secure JWT secret.
 
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/banking_db?createDatabaseIfNotExist=true
+spring.datasource.url=jdbc:mysql://localhost:3306/banking_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
 spring.datasource.username=root
 spring.datasource.password=your_password
 
-app.jwt.secret=YourSecretKeyHere
+app.jwt.secret=ReplaceWithALongSecureSecretKey
 app.jwt.expiration=86400000
 ```
 
-### Run the Application
+### Start the App
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-The database `banking_db` will be created automatically.
+### Open API Documentation
 
-### Access Swagger UI
+Visit:
 
 ```
 http://localhost:8080/swagger-ui.html
 ```
 
-## 📋 API Endpoints
+## 📋 API Summary
 
-### 🔓 Authentication (Public)
+### Authentication
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Login and get JWT token |
+- `POST /api/auth/register` — create a new user
+- `POST /api/auth/login` — authenticate and receive JWT
+- `GET /api/auth/me` — retrieve current user profile
 
-### 🔒 Accounts (Requires JWT)
+### Account Management
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/accounts` | Create a new bank account |
-| GET | `/api/accounts` | Get all my accounts |
-| GET | `/api/accounts/{accountNumber}` | Get account detail |
+- `POST /api/accounts` — create a new savings or checking account
+- `GET /api/accounts` — list authenticated user accounts
+- `GET /api/accounts/{accountNumber}` — get details for a specific account
+- `GET /api/accounts/{accountNumber}/summary` — get account summary including recent transactions
 
-### 🔒 Transactions (Requires JWT)
+### Transactions
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/transactions/{accountNumber}/deposit` | Deposit money |
-| POST | `/api/transactions/{accountNumber}/withdraw` | Withdraw money |
-| POST | `/api/transactions/{accountNumber}/transfer` | Transfer to another account |
-| GET | `/api/transactions/{accountNumber}/history` | Get transaction history |
+- `POST /api/transactions/{accountNumber}/deposit` — deposit funds
+- `POST /api/transactions/{accountNumber}/withdraw` — withdraw funds
+- `POST /api/transactions/{accountNumber}/transfer` — transfer funds to another account
+- `GET /api/transactions/{accountNumber}/history` — paginated transaction history
 
-## 🧪 How to Test
+## 🧪 Testing
 
-1. **Register** a new user via `POST /api/auth/register`
-2. **Login** via `POST /api/auth/login` — copy the `token` from the response
-3. Click **🔓 Authorize** in Swagger UI and paste the token
-4. **Create** a bank account via `POST /api/accounts`
-5. **Deposit** funds, **withdraw**, or **transfer** between accounts
-6. Check **transaction history**
+Run unit tests with:
+
+```bash
+./mvnw test
+```
+
+## 💡 Improvements Included
+
+- Robust JWT validation and secure token parsing
+- Account activation validation before transfers
+- Cleaner account number generation with collision-safe randomization
+- Application properties tuned for production-friendly JPA behavior
+- Unit tests for account services and JWT behavior
 
 ## 📄 License
 
-This project is open source and available under the [MIT License](LICENSE).
+Distributed under the [MIT License](LICENSE).

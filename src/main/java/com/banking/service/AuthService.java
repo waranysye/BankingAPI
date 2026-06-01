@@ -5,6 +5,7 @@ import com.banking.dto.request.RegisterRequest;
 import com.banking.dto.response.AuthResponse;
 import com.banking.dto.response.UserResponse;
 import com.banking.entity.User;
+import com.banking.exception.ResourceNotFoundException;
 import com.banking.repository.UserRepository;
 import com.banking.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -41,15 +42,7 @@ public class AuthService {
                 .build();
 
         User saved = userRepository.save(user);
-
-        return UserResponse.builder()
-                .id(saved.getId())
-                .fullName(saved.getFullName())
-                .email(saved.getEmail())
-                .phoneNumber(saved.getPhoneNumber())
-                .dateOfBirth(saved.getDateOfBirth())
-                .createdAt(saved.getCreatedAt())
-                .build();
+        return toUserResponse(saved);
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -60,12 +53,33 @@ public class AuthService {
         UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
         String token = jwtUtil.generateToken(userDetails);
 
-        User user = userRepository.findByEmail(request.getEmail()).orElseThrow();
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + request.getEmail()));
 
         return AuthResponse.builder()
                 .token(token)
                 .email(user.getEmail())
                 .fullName(user.getFullName())
+                .role(user.getRole().name())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public UserResponse getProfile(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+        return toUserResponse(user);
+    }
+
+    private UserResponse toUserResponse(User user) {
+        return UserResponse.builder()
+                .id(user.getId())
+                .fullName(user.getFullName())
+                .email(user.getEmail())
+                .phoneNumber(user.getPhoneNumber())
+                .dateOfBirth(user.getDateOfBirth())
+                .role(user.getRole().name())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 }

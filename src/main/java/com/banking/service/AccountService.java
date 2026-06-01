@@ -2,20 +2,25 @@ package com.banking.service;
 
 import com.banking.dto.request.CreateAccountRequest;
 import com.banking.dto.response.AccountResponse;
+import com.banking.dto.response.AccountSummaryResponse;
+import com.banking.dto.response.TransactionResponse;
 import com.banking.entity.Account;
+import com.banking.entity.Transaction;
 import com.banking.entity.User;
 import com.banking.enums.AccountStatus;
 import com.banking.exception.ResourceNotFoundException;
 import com.banking.exception.UnauthorizedAccountAccessException;
 import com.banking.repository.AccountRepository;
+import com.banking.repository.TransactionRepository;
 import com.banking.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,6 +28,7 @@ import java.util.stream.Collectors;
 public class AccountService {
 
     private final AccountRepository accountRepository;
+    private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
 
     @Transactional
@@ -61,6 +67,26 @@ public class AccountService {
         return toResponse(account);
     }
 
+    @Transactional(readOnly = true)
+    public AccountSummaryResponse getAccountSummary(String accountNumber, String email) {
+        Account account = findAndVerifyOwnership(accountNumber, email);
+        List<TransactionResponse> recentTransactions = transactionRepository
+                .findAllByAccountIdOrderByCreatedAtDesc(account.getId(), PageRequest.of(0, 5))
+                .stream()
+                .map(this::toTransactionResponse)
+                .collect(Collectors.toList());
+
+        return AccountSummaryResponse.builder()
+                .id(account.getId())
+                .accountNumber(account.getAccountNumber())
+                .type(account.getType())
+                .status(account.getStatus())
+                .balance(account.getBalance())
+                .createdAt(account.getCreatedAt())
+                .recentTransactions(recentTransactions)
+                .build();
+    }
+
     // Helper: find account and verify it belongs to the authenticated user
     public Account findAndVerifyOwnership(String accountNumber, String email) {
         Account account = accountRepository.findByAccountNumber(accountNumber)
@@ -72,19 +98,37 @@ public class AccountService {
                     "You do not have access to account: " + accountNumber);
         }
 
-        if (account.getStatus() == AccountStatus.CLOSED) {
-            throw new IllegalArgumentException("Account is closed: " + accountNumber);
-        }
-
+        validateAccountIsActive(account);
         return account;
+    }
+
+    public void validateAccountIsActive(Account account) {
+        if (account.getStatus() != AccountStatus.ACTIVE) {
+            throw new IllegalArgumentException("Account is not active: " + account.getAccountNumber());
+        }
     }
 
     private String generateUniqueAccountNumber() {
         String number;
         do {
-            number = "BNK" + String.format("%010d", new Random().nextLong(9_999_999_999L));
+            long randomSequence = ThreadLocalRandom.current().nextLong(0, 10_000_000_000L);
+            number = "BNK" + String.format("%010d", randomSequence);
         } while (accountRepository.existsByAccountNumber(number));
         return number;
+    }
+
+    private TransactionResponse toTransactionResponse(Transaction tx) {
+        return TransactionResponse.builder()
+                .id(tx.getId())
+                .type(tx.getType())
+                .amount(tx.getAmount())
+                .balanceBefore(tx.getBalanceBefore())
+                .balanceAfter(tx.getBalanceAfter())
+                .description(tx.getDescription())
+                .referenceNumber(tx.getReferenceNumber())
+                .targetAccountNumber(tx.getTargetAccountNumber())
+                .createdAt(tx.getCreatedAt())
+                .build();
     }
 
     public AccountResponse toResponse(Account account) {

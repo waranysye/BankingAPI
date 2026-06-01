@@ -2,6 +2,7 @@ package com.banking.controller;
 
 import com.banking.dto.request.CreateAccountRequest;
 import com.banking.dto.response.AccountResponse;
+import com.banking.dto.response.AccountSummaryResponse;
 import com.banking.dto.response.ApiResponse;
 import com.banking.service.AccountService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,5 +52,14 @@ public class AccountController {
             @AuthenticationPrincipal UserDetails userDetails) {
         AccountResponse response = accountService.getAccountDetail(accountNumber, userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Account detail retrieved", response));
+    }
+
+    @GetMapping("/{accountNumber}/summary")
+    @Operation(summary = "Get account summary, including recent transactions")
+    public ResponseEntity<ApiResponse<AccountSummaryResponse>> getAccountSummary(
+            @PathVariable String accountNumber,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        AccountSummaryResponse response = accountService.getAccountSummary(accountNumber, userDetails.getUsername());
+        return ResponseEntity.ok(ApiResponse.success("Account summary retrieved", response));
     }
 }

@@ -90,6 +90,8 @@ public class TransactionService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Target account not found: " + request.getTargetAccountNumber()));
 
+        accountService.validateAccountIsActive(targetAccount);
+
         BigDecimal sourceBefore = sourceAccount.getBalance();
         if (sourceBefore.compareTo(request.getAmount()) < 0) {
             throw new InsufficientBalanceException(
